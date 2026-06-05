@@ -277,7 +277,7 @@ http://192.168.0.10:3000
 Exemplo:
 
 ```js
-baseURL: "http://192.168.0.10:3000"
+baseURL: "endpoint"
 ```
 
 ---
@@ -316,7 +316,7 @@ GET /
 ## Registrar usuário
 
 ```http
-POST /auth/register
+POST /api/auth/register
 ```
 
 ### Body
@@ -329,12 +329,24 @@ POST /auth/register
 }
 ```
 
+### Resposta (201)
+
+```json
+{
+  "user": {
+    "id": "uuid",
+    "name": "João Silva",
+    "email": "joao@email.com"
+  }
+}
+```
+
 ---
 
 ## Login
 
 ```http
-POST /auth/login
+POST /api/auth/login
 ```
 
 ### Body
@@ -346,16 +358,42 @@ POST /auth/login
 }
 ```
 
-### Resposta
+### Resposta (200)
 
 ```json
 {
   "user": {
-    "id": "id_usuario",
+    "id": "uuid",
     "name": "João Silva",
     "email": "joao@email.com"
   },
-  "token": "jwt_token"
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+---
+
+## Obter usuário autenticado
+
+```http
+GET /api/auth/me
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+```
+
+### Resposta (200)
+
+```json
+{
+  "user": {
+    "id": "uuid",
+    "name": "João Silva",
+    "email": "joao@email.com"
+  }
 }
 ```
 
@@ -366,7 +404,7 @@ POST /auth/login
 ## Listar categorias
 
 ```http
-GET /categories
+GET /api/categories
 ```
 
 ### Headers
@@ -375,12 +413,41 @@ GET /categories
 Authorization: Bearer TOKEN
 ```
 
+### Resposta (200)
+
+```json
+{
+  "ok": true,
+  "categories": [
+    {
+      "id": "uuid",
+      "name": "receita",
+      "displayName": "Receita",
+      "icon": "trending-up",
+      "background": "#90EE90",
+      "isIncome": true,
+      "isDefault": true,
+      "userId": null,
+      "createdAt": "2026-06-05T...",
+      "updatedAt": "2026-06-05T..."
+    }
+  ]
+}
+```
+
 ---
 
-## Criar categoria
+## Criar categoria customizada
 
 ```http
-POST /categories
+POST /api/categories
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+Content-Type: application/json
 ```
 
 ### Body
@@ -389,9 +456,29 @@ POST /categories
 {
   "name": "health",
   "displayName": "Saúde",
-  "icon": "favorite",
+  "icon": "heart",
   "background": "#FFB6B6",
   "isIncome": false
+}
+```
+
+### Resposta (201)
+
+```json
+{
+  "ok": true,
+  "category": {
+    "id": "uuid",
+    "name": "health",
+    "displayName": "Saúde",
+    "icon": "heart",
+    "background": "#FFB6B6",
+    "isIncome": false,
+    "isDefault": false,
+    "userId": "user_uuid",
+    "createdAt": "2026-06-05T...",
+    "updatedAt": "2026-06-05T..."
+  }
 }
 ```
 
@@ -400,14 +487,31 @@ POST /categories
 ## Atualizar categoria
 
 ```http
-PUT /categories/:id
+PUT /api/categories/:id
 ```
 
-### Body
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+Content-Type: application/json
+```
+
+### Body (campos opcionais)
 
 ```json
 {
-  "displayName": "Saúde e Bem-estar"
+  "displayName": "Saúde e Bem-estar",
+  "background": "#FFD700"
+}
+```
+
+### Resposta (200)
+
+```json
+{
+  "ok": true,
+  "category": { ... }
 }
 ```
 
@@ -416,25 +520,99 @@ PUT /categories/:id
 ## Excluir categoria
 
 ```http
-DELETE /categories/:id
+DELETE /api/categories/:id
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+```
+
+### Resposta (200)
+
+```json
+{
+  "ok": true
+}
+```
+
+### Erro (400 - categoria padrão)
+
+```json
+{
+  "error": "Categorias padrão não podem ser excluídas"
+}
 ```
 
 ---
 
 # Transactions
 
-## Listar transações
+## Listar todas as transações
 
 ```http
-GET /transactions
+GET /api/transactions
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+```
+
+### Resposta (200)
+
+```json
+{
+  "ok": true,
+  "transactions": [
+    {
+      "id": "uuid",
+      "description": "Salário",
+      "value": 3500.50,
+      "date": "2026-04-29T00:00:00Z",
+      "userId": "user_uuid",
+      "categoryId": "category_uuid",
+      "category": {
+        "id": "category_uuid",
+        "name": "income",
+        "displayName": "Receita",
+        "isIncome": true
+      },
+      "createdAt": "2026-06-05T...",
+      "updatedAt": "2026-06-05T..."
+    }
+  ]
+}
 ```
 
 ---
 
-## Filtrar transações
+## Filtrar transações por mês
 
 ```http
-GET /transactions?month=4&year=2026
+GET /api/transactions?month=4&year=2026
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+```
+
+### Query Parameters
+
+- `month` (obrigatório se year fornecido): número do mês (1-12)
+- `year` (obrigatório se month fornecido): ano (ex: 2026)
+
+### Resposta (200)
+
+```json
+{
+  "ok": true,
+  "transactions": [...]
+}
 ```
 
 ---
@@ -442,7 +620,14 @@ GET /transactions?month=4&year=2026
 ## Criar transação
 
 ```http
-POST /transactions
+POST /api/transactions
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+Content-Type: application/json
 ```
 
 ### Body
@@ -452,7 +637,26 @@ POST /transactions
   "description": "Salário",
   "value": 3500.50,
   "date": "2026-04-29",
-  "categoryId": "ID_DA_CATEGORIA"
+  "categoryId": "category_uuid"
+}
+```
+
+### Resposta (201)
+
+```json
+{
+  "ok": true,
+  "transaction": {
+    "id": "uuid",
+    "description": "Salário",
+    "value": 3500.50,
+    "date": "2026-04-29T00:00:00Z",
+    "userId": "user_uuid",
+    "categoryId": "category_uuid",
+    "category": { ... },
+    "createdAt": "2026-06-05T...",
+    "updatedAt": "2026-06-05T..."
+  }
 }
 ```
 
@@ -461,7 +665,33 @@ POST /transactions
 ## Atualizar transação
 
 ```http
-PUT /transactions/:id
+PUT /api/transactions/:id
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+Content-Type: application/json
+```
+
+### Body (campos opcionais)
+
+```json
+{
+  "description": "Salário atualizado",
+  "value": 3600,
+  "date": "2026-04-30"
+}
+```
+
+### Resposta (200)
+
+```json
+{
+  "ok": true,
+  "transaction": { ... }
+}
 ```
 
 ---
@@ -469,29 +699,102 @@ PUT /transactions/:id
 ## Excluir transação
 
 ```http
-DELETE /transactions/:id
+DELETE /api/transactions/:id
+```
+
+### Headers
+
+```http
+Authorization: Bearer TOKEN
+```
+
+### Resposta (200)
+
+```json
+{
+  "ok": true
+}
 ```
 
 ---
 
-# Validações
+# Autenticação
 
-## Erro de validação
-
-Status:
+Todos os endpoints (exceto `/auth/register`, `/auth/login` e `/`) requerem o header:
 
 ```http
-400
+Authorization: Bearer <TOKEN>
 ```
 
-Resposta:
+O token é obtido ao fazer login e deve ser incluído em todas as requisições protegidas.
+
+---
+
+# Erros Comuns
+
+## 400 - Dados inválidos
 
 ```json
 {
   "error": "Dados inválidos",
-  "details": []
+  "details": [
+    { "path": ["email"], "message": "Invalid email" }
+  ]
 }
 ```
+
+---
+
+## 401 - Sem autenticação
+
+```json
+{
+  "error": "Token ausente"
+}
+```
+
+ou
+
+```json
+{
+  "error": "Token inválido"
+}
+```
+
+---
+
+## 403 - Sem permissão
+
+```json
+{
+  "error": "Sem permissão para editar esta categoria"
+}
+```
+
+---
+
+## 404 - Não encontrado
+
+```json
+{
+  "error": "Categoria não encontrada"
+}
+```
+
+---
+
+# Testando com Postman
+
+1. Importe a collection em `backend/postman/collection.json`
+2. Configure a variável `baseUrl` para `http://localhost:3000`
+3. Execute na ordem:
+   - `Register`
+   - `Login (save token)`
+   - `Get Current User`
+   - `Get Categories`
+   - `Create Category`
+   - `Create Transaction`
+   - Outros endpoints conforme necessário
 
 ---
 

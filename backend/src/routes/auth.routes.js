@@ -26,7 +26,7 @@ router.post('/register', validate(registerSchema), async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
-      data: { name, email, passwordHash }
+      data: { name, email, password: passwordHash }
     });
 
     return res.status(201).json({ user: { id: user.id, name: user.name, email: user.email } });
@@ -41,12 +41,26 @@ router.post('/login', validate(loginSchema), async (req, res, next) => {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return res.status(400).json({ error: 'Credenciais inválidas' });
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
+    const valid = await bcrypt.compare(password, user.password);
     if (!valid) return res.status(400).json({ error: 'Credenciais inválidas' });
 
     const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET || 'change_me', { expiresIn: '7d' });
 
     return res.json({ user: { id: user.id, name: user.name, email: user.email }, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Return current authenticated user
+const auth = require('../middlewares/auth.middleware');
+
+router.get('/me', auth, async (req, res, next) => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id: req.userId } });
+    if (!user) return res.status(404).json({ error: 'Usuário não encontrado' });
+
+    return res.json({ user: { id: user.id, name: user.name, email: user.email } });
   } catch (err) {
     next(err);
   }

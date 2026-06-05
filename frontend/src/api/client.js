@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 const getBaseUrl = () => {
   // Use platform-specific host for Android emulator
   // The app should set REACT_NATIVE_ENV or use developers to switch if needed
-  return (Constants.manifest && Constants.manifest.extra && Constants.manifest.extra.apiUrl) || 'http://localhost:3000';
+  return (Constants.manifest && Constants.manifest.extra && Constants.manifest.extra.apiUrl) || 'http://10.0.2.2:3000';
 };
 
 const api = axios.create({
